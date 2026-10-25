@@ -15,7 +15,7 @@ hvilke dyr der indgår i hvilke produkter, så produkter kan kaldes tilbage (rec
 
 ## Teknologi
 
-- Java 24, Spring Boot 3.5, Maven
+- Java 25 (LTS), Spring Boot 3.5, Maven
 - Spring Data JPA og H2 (fil-database i `data/`, oprettes automatisk)
 - gRPC og Protocol Buffers
 - springdoc OpenAPI (Swagger UI)
