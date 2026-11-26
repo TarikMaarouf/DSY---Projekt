@@ -2,45 +2,65 @@
 !include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
 title C3 - Component View: Slagteri-backend (Spring Boot)
 
-Container(station1, "Station 1-klient", "Postman / Swagger UI", "Registrerer dyr")
+ContainerQueue(broker, "RabbitMQ", "AMQP", "Stationernes registreringer")
+Person_Ext(client, "Postman / Swagger UI", "Direkte registrering og opslag (Part 3.5)")
 Person_Ext(authority, "Fødevaremyndighed / Kunde", "gRPC-klient (Postman / BloomRPC)")
 ContainerDb(db, "Database", "H2, JPA/Hibernate", "Tabeller: ANIMAL, PART, TRAY, PRODUCT, PRODUCT_TRAYS")
 
 Container_Boundary(backend, "Slagteri-backend") {
-    Component(animalController, "AnimalController", "Spring @RestController", "REST API: POST /animals, GET /animals/{registrationNumber}, GET /animals?date=..., GET /animals?origin=...")
-    Component(swagger, "Swagger UI / OpenAPI", "springdoc", "Dokumentation af REST API (/swagger-ui.html)")
+    Component(listener, "RegistrationListener", "@RabbitListener (Part 4)", "Én metode pr. kø. Ignorerer dubletter af dyr og bakker")
+    Component(rabbitConfig, "RabbitConfig", "@Configuration", "Exchange, køer, bindings, dead letter og JSON-converter")
+
+    Component(animalController, "AnimalController", "@RestController", "Station 1: POST/GET /animals")
+    Component(cuttingController, "CuttingController", "@RestController", "Station 2: POST/GET /trays, POST/GET /parts")
+    Component(packingController, "PackingController", "@RestController", "Station 3: POST/GET /products")
+
+    Component(animalService, "AnimalService", "@Service", "Et registreringsnummer må kun bruges én gang")
+    Component(cuttingService, "CuttingService", "@Service", "Én slags dele pr. bakke, bakken må ikke blive for tung")
+    Component(packingService, "PackingService", "@Service", "PART_PACKAGE: én slags dele. HALF_ANIMAL: alle forventede dele")
 
     Component(grpcServer, "GrpcServer", "gRPC Server (Netty), port 9090", "Starter og stopper gRPC-serveren sammen med Spring")
     Component(traceService, "TraceabilityServiceImpl", "gRPC service (traceability.proto)", "GetAnimalsForProduct og GetProductsForAnimal")
 
     Component(animalRepo, "AnimalRepository", "Spring Data JPA", "findByArrivalDate, findByOrigin")
-    Component(productRepo, "ProductRepository", "Spring Data JPA", "Sporbarhedsforespørgsler: Produkt -> Bakke -> Del -> Dyr")
-    Component(partRepo, "PartRepository", "Spring Data JPA", "Dele")
-    Component(trayRepo, "TrayRepository", "Spring Data JPA", "Bakker")
-    Component(dataLoader, "DataLoader", "CommandLineRunner", "Indlæser testdata ved første opstart")
+    Component(trayRepo, "TrayRepository", "Spring Data JPA", "findByTrayNumber")
+    Component(partRepo, "PartRepository", "Spring Data JPA", "totalWeightInTray, countByTray")
+    Component(productRepo, "ProductRepository", "Spring Data JPA", "Recall: Produkt -> Bakke -> Del -> Dyr")
 }
 
-Rel(station1, animalController, "JSON/HTTP", "REST, synkron")
-Rel(station1, swagger, "Afprøver API", "HTTP")
+Rel(broker, listener, "Beskeder fra backend.*-køerne", "AMQP, asynkron")
+Rel(client, animalController, "JSON/HTTP", "REST, synkron")
+Rel(client, cuttingController, "JSON/HTTP", "REST, synkron")
+Rel(client, packingController, "JSON/HTTP", "REST, synkron")
 Rel(authority, grpcServer, "Protobuf/HTTP/2", "gRPC, synkron")
 
+Rel(listener, animalService, "Bruger")
+Rel(listener, cuttingService, "Bruger")
+Rel(listener, packingService, "Bruger")
+Rel(animalController, animalService, "Bruger")
+Rel(cuttingController, cuttingService, "Bruger")
+Rel(packingController, packingService, "Bruger")
 Rel(grpcServer, traceService, "Registrerer og kalder")
-Rel(animalController, animalRepo, "Bruger")
+
+Rel(animalService, animalRepo, "Bruger")
+Rel(cuttingService, animalRepo, "Finder dyret")
+Rel(cuttingService, trayRepo, "Bruger")
+Rel(cuttingService, partRepo, "Bruger")
+Rel(packingService, trayRepo, "Finder bakkerne")
+Rel(packingService, productRepo, "Bruger")
 Rel(traceService, productRepo, "Bruger")
 Rel(traceService, animalRepo, "Tjekker om dyret findes")
-Rel(dataLoader, animalRepo, "Gemmer")
-Rel(dataLoader, trayRepo, "Gemmer")
-Rel(dataLoader, partRepo, "Gemmer")
-Rel(dataLoader, productRepo, "Gemmer")
 
 Rel(animalRepo, db, "JDBC")
-Rel(productRepo, db, "JDBC")
-Rel(partRepo, db, "JDBC")
 Rel(trayRepo, db, "JDBC")
+Rel(partRepo, db, "JDBC")
+Rel(productRepo, db, "JDBC")
 
-note right of traceService
-  Alle afhængigheder gives via
-  constructor injection (Spring IoC/DI).
+note right of listener
+  REST (Part 3.5) og RabbitMQ (Part 4)
+  bruger de samme services, så reglerne
+  kun står ét sted. Alle afhængigheder
+  gives med constructor injection.
 end note
 
 SHOW_LEGEND()
