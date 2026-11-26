@@ -4,7 +4,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -15,22 +14,19 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/animals")
-@Tag(name = "Animals", description = "Registrering af dyr ved station 1")
+@Tag(name = "Station 1: Animals", description = "Registrering af dyr ved station 1")
 public class AnimalController {
 
-    private final AnimalRepository repository;
+    private final AnimalService service;
 
-    public AnimalController(AnimalRepository repository) {
-        this.repository = repository;
+    public AnimalController(AnimalService service) {
+        this.service = service;
     }
 
     @PostMapping
     @Operation(summary = "Registrer et nyt dyr")
     public ResponseEntity<Animal> createAnimal(@Valid @RequestBody Animal animal) {
-        if (repository.existsById(animal.getRegistrationNumber())) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
-        Animal saved = repository.save(animal);
+        Animal saved = service.register(animal);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{registrationNumber}")
                 .buildAndExpand(saved.getRegistrationNumber())
@@ -41,8 +37,7 @@ public class AnimalController {
     @GetMapping("/{registrationNumber}")
     @Operation(summary = "Hent ét dyr ud fra registreringsnummer")
     public Animal getAnimal(@PathVariable String registrationNumber) {
-        return repository.findById(registrationNumber)
-                .orElseThrow(() -> new AnimalNotFoundException(registrationNumber));
+        return service.get(registrationNumber);
     }
 
     @GetMapping
@@ -51,11 +46,11 @@ public class AnimalController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) String origin) {
         if (date != null) {
-            return repository.findByArrivalDate(date);
+            return service.findByArrivalDate(date);
         }
         if (origin != null) {
-            return repository.findByOrigin(origin);
+            return service.findByOrigin(origin);
         }
-        return repository.findAll();
+        return service.findAll();
     }
 }

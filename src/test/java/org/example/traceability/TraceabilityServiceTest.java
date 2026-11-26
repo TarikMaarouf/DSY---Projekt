@@ -49,9 +49,9 @@ class TraceabilityServiceTest {
         Animal a3 = animalRepository.save(new Animal("A-3", LocalDate.of(2026, 10, 21), 120.0, "Hansens Gård"));
         animalRepository.save(new Animal("A-4", LocalDate.of(2026, 10, 21), 105.0, "Nygård"));
 
-        Tray hamTray1 = trayRepository.save(new Tray("skinke", 20.0));
-        Tray ribTray = trayRepository.save(new Tray("ribben", 15.0));
-        Tray hamTray2 = trayRepository.save(new Tray("skinke", 20.0));
+        Tray hamTray1 = trayRepository.save(new Tray("B-1", "skinke", 20.0));
+        Tray ribTray = trayRepository.save(new Tray("B-2", "ribben", 15.0));
+        Tray hamTray2 = trayRepository.save(new Tray("B-3", "skinke", 20.0));
 
         partRepository.save(new Part("skinke", 8.5, a1, hamTray1));
         partRepository.save(new Part("skinke", 8.1, a2, hamTray1));

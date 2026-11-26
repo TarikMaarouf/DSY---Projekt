@@ -1,0 +1,10 @@
+# RabbitMQ til Part 4. Alternativ til at installere Erlang og RabbitMQ på Windows (kursets øvelse 8.2).
+# Start:  docker compose up -d
+# Web-konsol: http://localhost:15672  (bruger guest, kode guest)
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: slagteri-rabbitmq
+    ports:
+      - "5672:5672"     # AMQP: her taler stationerne og backend med brokeren
+      - "15672:15672"   # web-konsollen
